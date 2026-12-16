@@ -35,3 +35,8 @@ Les affectations manuelles restent prioritaires sur les affectations automatique
 ## Compilation
 
 Minecraft 1.21.1, NeoForge 21.1.215 et Java 21. Compiler avec le wrapper Gradle du dépôt. Aucun JAR de production n'est publié depuis cette branche à ce stade.
+
+
+### Nouveau style draconique expérimental
+
+Le style `dragon` ajoute des ailes spectrales animées, une crête et une queue lumineuse. Exemple : `/aura donner <joueur> #168CFF dragon`. Les effets restent dessinés côté client Java ; aucun rendu équivalent Bedrock n'est inclus.
