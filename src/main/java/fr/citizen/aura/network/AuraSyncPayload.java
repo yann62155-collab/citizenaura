@@ -19,16 +19,28 @@ public record AuraSyncPayload(
     public static final Type<AuraSyncPayload> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(CitizenAura.MOD_ID, "aura_sync"));
 
+    // A custom codec is used because StreamCodec.composite supports at most six fields
+    // in the Minecraft 1.21.1 API, while this payload carries seven.
     public static final StreamCodec<RegistryFriendlyByteBuf, AuraSyncPayload> STREAM_CODEC =
-            StreamCodec.composite(
-                    ByteBufCodecs.STRING_UTF8, AuraSyncPayload::playerId,
-                    ByteBufCodecs.STRING_UTF8, AuraSyncPayload::playerName,
-                    ByteBufCodecs.VAR_INT, AuraSyncPayload::color,
-                    ByteBufCodecs.STRING_UTF8, AuraSyncPayload::style,
-                    ByteBufCodecs.BOOL, AuraSyncPayload::remove,
-                    ByteBufCodecs.BOOL, AuraSyncPayload::clearAll,
-                    ByteBufCodecs.STRING_UTF8, AuraSyncPayload::settings,
-                    AuraSyncPayload::new
+            StreamCodec.of(
+                    (buf, payload) -> {
+                        ByteBufCodecs.STRING_UTF8.encode(buf, payload.playerId());
+                        ByteBufCodecs.STRING_UTF8.encode(buf, payload.playerName());
+                        ByteBufCodecs.VAR_INT.encode(buf, payload.color());
+                        ByteBufCodecs.STRING_UTF8.encode(buf, payload.style());
+                        ByteBufCodecs.BOOL.encode(buf, payload.remove());
+                        ByteBufCodecs.BOOL.encode(buf, payload.clearAll());
+                        ByteBufCodecs.STRING_UTF8.encode(buf, payload.settings());
+                    },
+                    buf -> new AuraSyncPayload(
+                            ByteBufCodecs.STRING_UTF8.decode(buf),
+                            ByteBufCodecs.STRING_UTF8.decode(buf),
+                            ByteBufCodecs.VAR_INT.decode(buf),
+                            ByteBufCodecs.STRING_UTF8.decode(buf),
+                            ByteBufCodecs.BOOL.decode(buf),
+                            ByteBufCodecs.BOOL.decode(buf),
+                            ByteBufCodecs.STRING_UTF8.decode(buf)
+                    )
             );
 
     public static AuraSyncPayload upsert(java.util.UUID id, String name, int color, String style) {
