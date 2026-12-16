@@ -23,10 +23,12 @@ Les couleurs acceptent les noms français ou un code HEX à six caractères. Les
 
 ## Styles
 
-- `orbite` : anneaux géométriques et lignes verticales.
-- `spirale` : rubans hélicoïdaux animés.
-- `halo` : anneaux superposés.
-- `eclair` : rubans hélicoïdaux animés, prévus pour recevoir ensuite des arcs électriques dédiés.
+- `orbite` : anneaux géométriques, repères verticaux et sceau runique au sol.
+- `spirale` : doubles rubans hélicoïdaux animés.
+- `halo` : anneaux superposés et marques runiques.
+- `eclair` : rubans hélicoïdaux et arcs électriques procéduraux.
+
+L'intensité et le rayon du rendu réagissent à la vitesse de déplacement.
 
 Les affectations manuelles restent prioritaires sur les affectations automatiques via `CitizenAuraApi`, afin de préserver l'intégration CitizenFactions.
 
