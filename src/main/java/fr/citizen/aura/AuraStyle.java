@@ -10,7 +10,9 @@ public enum AuraStyle {
     /** Anneau au-dessus de la tête + petites particules qui tournent. */
     HALO,
     /** Éclairs en zigzag qui crépitent autour du corps + lueur. */
-    ECLAIR;
+    ECLAIR,
+    /** Ailes spectrales, crête et queue draconique animées. */
+    DRAGON;
 
     public String id() { return name().toLowerCase(Locale.ROOT); }
 
