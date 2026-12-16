@@ -32,6 +32,7 @@ public class AuraData extends SavedData {
             return new Entry(name, color, style, secondaryColor, scale, intensity, clamp(value, 0.25f, 3.0f));
         }
         private static float clamp(float value, float min, float max) {
+            if (!Float.isFinite(value)) throw new IllegalArgumentException("Aura setting must be finite");
             return Math.max(min, Math.min(max, value));
         }
     }
