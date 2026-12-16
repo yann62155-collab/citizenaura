@@ -61,16 +61,16 @@ public final class AuraClientRenderer {
 
         boolean electric = aura.style().equalsIgnoreCase("eclair");
         boolean dragon = aura.style().equalsIgnoreCase("dragon");
-        boolean spiral = aura.style().equalsIgnoreCase("spirale") || electric || dragon;
-        if (spiral) {
-            helix(out, pose, time, height, r, g, b, intensity, electric);
+        boolean spiral = aura.style().equalsIgnoreCase("spirale") || dragon;
+        if (electric) {
+            // L'éclair possède sa propre silhouette : arcs verticaux, fourches et retours au sol.
+            // On évite l'hélice orbitale qui donnait l'impression de simples lignes tournantes.
+            lightning(out, pose, time, height, r, g, b, sr, sg, sb, intensity, motion);
+            lightningBranches(out, pose, time, height, r, g, b, sr, sg, sb, intensity);
+        } else if (spiral) {
+            helix(out, pose, time, height, r, g, b, intensity, false);
         } else {
             orbitSpokes(out, pose, time, height, r, g, b, intensity);
-        }
-
-        if (electric) {
-            lightning(out, pose, time, height, r, g, b, intensity, motion);
-            lightningBranches(out, pose, time, height, r, g, b, intensity);
         }
         if (dragon) {
             dragonWings(out, pose, time, height, r, g, b, intensity);
@@ -131,41 +131,80 @@ public final class AuraClientRenderer {
     }
 
     private static void lightning(VertexConsumer out, PoseStack.Pose pose, float time, float height,
-                                  float r, float g, float b, float intensity, float motion) {
-        int arcs = 5 + (motion > 0.18f ? 3 : 0);
-        for (int arc = 0; arc < arcs; arc++) {
-            float base = time * (1.1f + arc * 0.03f) + arc * (float) (Math.PI * 2.0 / arcs);
-            float px = (float) Math.cos(base) * 0.49f;
-            float py = 0.18f;
-            float pz = (float) Math.sin(base) * 0.49f;
-            int steps = 7;
+                                  float r, float g, float b, float sr, float sg, float sb,
+                                  float intensity, float motion) {
+        // Trois décharges principales serpentent autour du corps, avec un tracé différent à chaque frame.
+        // Le chemin est construit en segments cassés, pas en spirale régulière.
+        float flicker = 0.62f + 0.38f * (float) Math.abs(Math.sin(time * 17.0f));
+        int bolts = 3 + (motion > 0.18f ? 2 : 0);
+        for (int bolt = 0; bolt < bolts; bolt++) {
+            float base = time * (0.32f + bolt * 0.07f) + bolt * (float) (Math.PI * 2.0 / bolts);
+            float px = (float) Math.cos(base) * 0.36f;
+            float py = 0.08f;
+            float pz = (float) Math.sin(base) * 0.36f;
+            int steps = 11;
             for (int step = 1; step <= steps; step++) {
-                float progress = step / (float) steps;
-                float jitter = (float) Math.sin(time * 9.0f + arc * 17.0f + step * 31.0f) * 0.12f;
-                float angle = base + jitter;
-                float radius = 0.43f + 0.18f * (float) Math.sin(step * 12.73f + arc * 3.1f + time * 4.0f);
-                float nx = (float) Math.cos(angle) * radius;
-                float ny = 0.18f + progress * (height + 0.12f);
-                float nz = (float) Math.sin(angle) * radius;
-                line(out, pose, px, py, pz, nx, ny, nz,
-                        r, g, b, (step % 2 == 0 ? 0.98f : 0.68f) * intensity);
+                float t = step / (float) steps;
+                float jitterA = (float) Math.sin(time * 13.0f + bolt * 31.7f + step * 19.3f);
+                float jitterB = (float) Math.cos(time * 11.0f + bolt * 17.1f + step * 27.9f);
+                float angle = base + jitterA * 0.42f;
+                float radius = 0.38f + 0.18f * (float) Math.sin(step * 8.7f + bolt * 4.1f + time * 2.0f);
+                float nx = (float) Math.cos(angle) * radius + jitterB * 0.045f;
+                float ny = 0.08f + t * (height + 0.30f);
+                float nz = (float) Math.sin(angle) * radius + jitterA * 0.045f;
+
+                // Halo coloré, cœur clair et petites étincelles aux cassures.
+                line(out, pose, px, py, pz, nx, ny, nz, r, g, b, 0.52f * intensity * flicker);
+                line(out, pose, px * 0.985f, py, pz * 0.985f, nx * 0.985f, ny, nz * 0.985f,
+                        sr, sg, sb, 0.96f * intensity * flicker);
+                if (step % 3 == 0) {
+                    float fork = (float) Math.sin(time * 21.0f + bolt * 8.0f + step * 3.0f);
+                    float bx = nx + (float) Math.cos(angle + fork) * (0.16f + motion * 0.08f);
+                    float bz = nz + (float) Math.sin(angle + fork) * (0.16f + motion * 0.08f);
+                    float by = ny + 0.10f + (float) Math.cos(time * 15.0f + step) * 0.07f;
+                    line(out, pose, nx, ny, nz, bx, by, bz, r, g, b, 0.82f * intensity * flicker);
+                    line(out, pose, nx, ny, nz, bx, by, bz, sr, sg, sb, 0.72f * intensity * flicker);
+                }
                 px = nx; py = ny; pz = nz;
+            }
+        }
+
+        // Décharges courtes qui claquent depuis les pieds et remontent le long des jambes.
+        for (int side : WING_SIDES) {
+            float x = side * 0.18f;
+            float z = 0.02f;
+            for (int i = 0; i < 4; i++) {
+                float nx = x + side * (0.07f + i * 0.035f);
+                float ny = 0.10f + i * 0.16f;
+                float nz = z + (float) Math.sin(time * 18.0f + i * 5.0f + side) * 0.13f;
+                line(out, pose, x, 0.06f + i * 0.12f, z, nx, ny, nz,
+                        sr, sg, sb, 0.85f * intensity * flicker);
+                x = nx; z = nz;
             }
         }
     }
 
     private static void lightningBranches(VertexConsumer out, PoseStack.Pose pose, float time, float height,
-                                          float r, float g, float b, float intensity) {
-        for (int i = 0; i < 8; i++) {
-            float angle = time * 1.4f + i * (float) (Math.PI * 2.0 / 8.0);
-            float x = (float) Math.cos(angle) * 0.43f, z = (float) Math.sin(angle) * 0.43f;
-            float y = height * (0.25f + (i % 3) * 0.16f);
-            float bx = x + (float) Math.cos(angle + 0.9f) * 0.24f;
-            float bz = z + (float) Math.sin(angle + 0.9f) * 0.24f;
-            float by = Math.min(height + 0.08f, y + 0.22f);
-            line(out, pose, x, y, z, bx, by, bz, r, g, b, 0.95f * intensity);
-            line(out, pose, bx, by, bz, bx + (float) Math.cos(angle - 1.1f) * 0.12f, by + 0.12f,
-                    bz + (float) Math.sin(angle - 1.1f) * 0.12f, r, g, b, 0.78f * intensity);
+                                          float r, float g, float b, float sr, float sg, float sb,
+                                          float intensity) {
+        // Fourches irrégulières qui partent des décharges principales vers l'extérieur.
+        for (int i = 0; i < 12; i++) {
+            float angle = time * 0.38f + i * (float) (Math.PI * 2.0 / 12.0);
+            float y = height * (0.12f + (i % 5) * 0.16f);
+            float radius = 0.32f + (i % 3) * 0.045f;
+            float x = (float) Math.cos(angle) * radius;
+            float z = (float) Math.sin(angle) * radius;
+            float direction = (i % 2 == 0 ? 1.0f : -1.0f);
+            float midX = x + (float) Math.cos(angle + direction * 0.65f) * 0.16f;
+            float midY = y + 0.10f + (float) Math.sin(time * 16.0f + i * 4.0f) * 0.08f;
+            float midZ = z + (float) Math.sin(angle + direction * 0.65f) * 0.16f;
+            float endX = midX + (float) Math.cos(angle - direction * 0.9f) * 0.14f;
+            float endY = Math.min(height + 0.24f, midY + 0.18f);
+            float endZ = midZ + (float) Math.sin(angle - direction * 0.9f) * 0.14f;
+            line(out, pose, x, y, z, midX, midY, midZ, r, g, b, 0.70f * intensity);
+            line(out, pose, midX, midY, midZ, endX, endY, endZ, r, g, b, 0.70f * intensity);
+            line(out, pose, x, y, z, midX, midY, midZ, sr, sg, sb, 0.95f * intensity);
+            line(out, pose, midX, midY, midZ, endX, endY, endZ, sr, sg, sb, 0.90f * intensity);
         }
     }
 
