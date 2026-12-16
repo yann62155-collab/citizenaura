@@ -41,3 +41,17 @@ Minecraft 1.21.1, NeoForge 21.1.215 et Java 21. Compiler avec le wrapper Gradle 
 ### Nouveau style draconique expérimental
 
 Le style `dragon` ajoute des ailes spectrales animées, une crête et une queue lumineuse. Exemple : `/aura donner <joueur> #168CFF dragon`. Les effets restent dessinés côté client Java ; aucun rendu équivalent Bedrock n'est inclus.
+
+
+## Réglages d'apparence (administrateurs OP)
+
+Les réglages manuels sont sauvegardés avec l'aura du joueur et synchronisés aux clients Java.
+Les valeurs numériques sont bornées côté serveur et à nouveau contrôlées côté client pour éviter les paramètres extrêmes.
+
+- `/aura admin apparence <joueur> secondaire <HEX>` — couleur secondaire.
+- `/aura admin apparence <joueur> taille <valeur>` — de 0.25 à 3.
+- `/aura admin apparence <joueur> intensite <valeur>` — de 0.1 à 1.5.
+- `/aura admin apparence <joueur> vitesse <valeur>` — de 0.25 à 3.
+
+Exemple : `/aura admin apparence Yann secondaire #FFFFFF`.
+Les auras automatiques créées par CitizenFactions conservent les réglages par défaut ; les commandes ci-dessus ciblent les auras manuelles.
