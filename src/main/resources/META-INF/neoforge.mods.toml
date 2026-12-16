@@ -7,18 +7,18 @@ modId="citizenaura"
 version="${mod_version}"
 displayName="Citizen Aura"
 authors="Ishawakiii"
-description='''Auras de couleur autour des joueurs, choisies par un admin. Mod serveur uniquement : visible par les joueurs PC et console (Geyser).'''
+description='''Auras 3D personnalisées pour les joueurs. Le serveur synchronise les couleurs et styles ; le rendu 3D est réalisé côté client Java.'''
 
 [[dependencies.citizenaura]]
 modId="neoforge"
 type="required"
 versionRange="[21.1.215,)"
 ordering="NONE"
-side="SERVER"
+side="BOTH"
 
 [[dependencies.citizenaura]]
 modId="minecraft"
 type="required"
 versionRange="[1.21.1]"
 ordering="NONE"
-side="SERVER"
+side="BOTH"
