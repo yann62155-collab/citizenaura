@@ -1,19 +1,35 @@
-# Citizen Aura (citizenaura) — NeoForge 21.1.215 / MC 1.21.1 / Java 21
+# Citizen Aura — NeoForge 21.1.215 / Minecraft 1.21.1 / Java 21
 
-Mod **serveur uniquement** : à mettre dans le dossier `mods` du serveur BoxToPlay, rien à installer chez les joueurs.
-Particules vanilla envoyées par le serveur → visibles par les joueurs PC **et** console (Xbox via Geyser).
+Citizen Aura évolue vers un système d'auras géométriques 3D.
+Le serveur conserve les affectations et les couleurs ; les clients Java qui ont installé le mod dessinent les anneaux runiques et rubans animés. Cette branche remplace le rendu par particules vanilla.
 
-## Commandes (admin, permission niveau 2 / OP)
-- `/aura donner <joueur> <couleur> [style]` — un seul joueur à la fois, ex : `/aura donner Ishawakiii or orbite`
+## Installation
+
+- Le mod doit être installé sur le serveur et sur les clients Java qui doivent afficher les auras.
+- Un joueur Bedrock via Geyser ne peut pas exécuter le renderer NeoForge Java. Cette branche ne lui affiche donc pas encore les auras ; une intégration Bedrock par pack de ressources sera étudiée séparément.
+- Ne remplace pas encore le JAR de production : cette branche est expérimentale et doit passer une compilation et un test en jeu avant déploiement.
+
+## Commandes administrateur (permission niveau 2 / OP)
+
+- `/aura donner <joueur> <couleur> [style]`
+- `/aura admin couleur <joueur> <HEX>` — couleur libre, par exemple `#36B9FF`
+- `/aura admin reset <joueur>`
 - `/aura retirer <joueur>`
-- `/aura vider` — retire toutes les auras
+- `/aura vider`
 - `/aura liste`
 - `/aura couleurs`
 
-Couleurs : rouge, bleu, vert, jaune, or, orange, violet, rose, cyan, blanc, noir, argent, arcenciel — ou hexa `ff8800`.
-Styles : `orbite` (lueur + petites particules qui tournent, par défaut), `spirale`, `halo`.
+Les couleurs acceptent les noms français ou un code HEX à six caractères. Les commandes sont protégées par la permission OP de niveau 2.
 
-Les auras sont sauvegardées dans le monde (`data/citizenaura.dat`) et cachées si le joueur est invisible ou en spectateur.
+## Styles
+
+- `orbite` : anneaux géométriques et lignes verticales.
+- `spirale` : rubans hélicoïdaux animés.
+- `halo` : anneaux superposés.
+- `eclair` : rubans hélicoïdaux animés, prévus pour recevoir ensuite des arcs électriques dédiés.
+
+Les affectations manuelles restent prioritaires sur les affectations automatiques via `CitizenAuraApi`, afin de préserver l'intégration CitizenFactions.
 
 ## Compilation
-Pousser sur GitHub (ex : yann62155-collab/citizenaura) : GitHub Actions compile et publie le .jar en Release.
+
+Minecraft 1.21.1, NeoForge 21.1.215 et Java 21. Compiler avec le wrapper Gradle du dépôt. Aucun JAR de production n'est publié depuis cette branche à ce stade.
