@@ -9,7 +9,6 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderPlayerEvent;
-import org.joml.Matrix4f;
 
 @EventBusSubscriber(modid = "citizenaura", bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
 public final class AuraClientRenderer {
