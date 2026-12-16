@@ -120,7 +120,7 @@ public final class AuraCommand {
             c.getSource().sendSuccess(() -> Component.literal("Réglage " + setting + " mis à jour pour "
                     + target.getGameProfile().getName() + ".").withStyle(ChatFormatting.GREEN), false);
             return 1;
-        } catch (NumberFormatException | IllegalArgumentException ex) {
+        } catch (IllegalArgumentException ex) {
             c.getSource().sendFailure(Component.literal("Valeur invalide. Taille : 0.25 à 3 ; intensite : 0.1 à 1.5 ; vitesse : 0.25 à 3 ; secondaire : HEX."));
             return 0;
         }
