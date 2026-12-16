@@ -13,7 +13,8 @@ public record AuraSyncPayload(
         int color,
         String style,
         boolean remove,
-        boolean clearAll
+        boolean clearAll,
+        String settings
 ) implements CustomPacketPayload {
     public static final Type<AuraSyncPayload> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(CitizenAura.MOD_ID, "aura_sync"));
@@ -26,19 +27,26 @@ public record AuraSyncPayload(
                     ByteBufCodecs.STRING_UTF8, AuraSyncPayload::style,
                     ByteBufCodecs.BOOL, AuraSyncPayload::remove,
                     ByteBufCodecs.BOOL, AuraSyncPayload::clearAll,
+                    ByteBufCodecs.STRING_UTF8, AuraSyncPayload::settings,
                     AuraSyncPayload::new
             );
 
     public static AuraSyncPayload upsert(java.util.UUID id, String name, int color, String style) {
-        return new AuraSyncPayload(id.toString(), name, color, style, false, false);
+        return new AuraSyncPayload(id.toString(), name, color, style, false, false, "16777215,1,1,1");
     }
 
     public static AuraSyncPayload remove(java.util.UUID id) {
-        return new AuraSyncPayload(id.toString(), "", 0, "", true, false);
+        return new AuraSyncPayload(id.toString(), "", 0, "", true, false, "");
     }
 
     public static AuraSyncPayload clear() {
-        return new AuraSyncPayload("", "", 0, "", false, true);
+        return new AuraSyncPayload("", "", 0, "", false, true, "");
+    }
+
+    public static AuraSyncPayload upsert(java.util.UUID id, String name, int color, String style,
+                                         int secondaryColor, float scale, float intensity, float speed) {
+        String settings = (secondaryColor & 0xFFFFFF) + "," + scale + "," + intensity + "," + speed;
+        return new AuraSyncPayload(id.toString(), name, color, style, false, false, settings);
     }
 
     @Override
