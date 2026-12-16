@@ -26,7 +26,8 @@ Les couleurs acceptent les noms français ou un code HEX à six caractères. Les
 - `orbite` : anneaux géométriques, repères verticaux et sceau runique au sol.
 - `spirale` : doubles rubans hélicoïdaux animés.
 - `halo` : anneaux superposés et marques runiques.
-- `eclair` : rubans hélicoïdaux et arcs électriques procéduraux.
+- `eclair` : rubans hélicoïdaux, arcs électriques et ramifications.
+- `dragon` : ailes spectrales animées, crête et queue draconique.
 
 L'intensité et le rayon du rendu réagissent à la vitesse de déplacement.
 
@@ -34,7 +35,7 @@ Les affectations manuelles restent prioritaires sur les affectations automatique
 
 ## Compilation
 
-Minecraft 1.21.1, NeoForge 21.1.215 et Java 21. Compiler avec le wrapper Gradle du dépôt. Aucun JAR de production n'est publié depuis cette branche à ce stade.
+Minecraft 1.21.1, NeoForge 21.1.215 et Java 21. Compiler avec le wrapper Gradle du dépôt. Cette branche reste expérimentale tant que le build de la dernière révision et les tests en jeu ne sont pas validés.
 
 
 ### Nouveau style draconique expérimental
