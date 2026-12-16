@@ -14,6 +14,7 @@ import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 public final class AuraClientRenderer {
     private static final int SEGMENTS = 72;
     private static final int RUNES = 12;
+    private static final int[] WING_SIDES = {-1, 1};
 
     private AuraClientRenderer() {}
 
@@ -160,7 +161,7 @@ public final class AuraClientRenderer {
     private static void dragonWings(VertexConsumer out, PoseStack.Pose pose, float time, float height,
                                     float r, float g, float b, float intensity) {
         float flap = (float) Math.sin(time * 2.0f) * 0.10f;
-        for (int side : new int[]{-1, 1}) {
+        for (int side : WING_SIDES) {
             float rootX = side * 0.18f, rootY = height * 0.68f;
             float tipX = side * (1.05f + flap), tipY = height * 0.92f + flap, tipZ = -0.22f;
             line(out, pose, rootX, rootY, 0.02f, side * 0.56f, rootY + 0.30f, -0.10f, r, g, b, 0.95f * intensity);
