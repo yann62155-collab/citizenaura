@@ -13,7 +13,29 @@ import java.util.UUID;
 
 /** Sauvegarde des auras dans le monde (data/citizenaura.dat) : survit aux redémarrages. */
 public class AuraData extends SavedData {
-    public record Entry(String name, int color, AuraStyle style) {}
+    public record Entry(String name, int color, AuraStyle style, int secondaryColor,
+                        float scale, float intensity, float speed) {
+        public Entry(String name, int color, AuraStyle style) {
+            this(name, color, style, 0xFFFFFF, 1.0f, 1.0f, 1.0f);
+        }
+
+        public Entry withSecondaryColor(int value) {
+            return new Entry(name, color, style, value & 0xFFFFFF, scale, intensity, speed);
+        }
+        public Entry withScale(float value) {
+            return new Entry(name, color, style, secondaryColor, clamp(value, 0.25f, 3.0f), intensity, speed);
+        }
+        public Entry withIntensity(float value) {
+            return new Entry(name, color, style, secondaryColor, scale, clamp(value, 0.1f, 1.5f), speed);
+        }
+        public Entry withSpeed(float value) {
+            return new Entry(name, color, style, secondaryColor, scale, intensity, clamp(value, 0.25f, 3.0f));
+        }
+        private static float clamp(float value, float min, float max) {
+            if (!Float.isFinite(value)) throw new IllegalArgumentException("Aura setting must be finite");
+            return Math.max(min, Math.min(max, value));
+        }
+    }
 
     private static final SavedData.Factory<AuraData> FACTORY =
             new SavedData.Factory<>(AuraData::new, AuraData::load, null);
@@ -50,7 +72,11 @@ public class AuraData extends SavedData {
             CompoundTag c = list.getCompound(i);
             AuraStyle style = AuraStyle.parse(c.getString("style"));
             data.auras.put(c.getUUID("uuid"),
-                    new Entry(c.getString("name"), c.getInt("color"), style == null ? AuraStyle.ORBITE : style));
+                    new Entry(c.getString("name"), c.getInt("color"), style == null ? AuraStyle.ORBITE : style,
+                            c.contains("secondaryColor") ? c.getInt("secondaryColor") : 0xFFFFFF,
+                            c.contains("scale") ? c.getFloat("scale") : 1.0f,
+                            c.contains("intensity") ? c.getFloat("intensity") : 1.0f,
+                            c.contains("speed") ? c.getFloat("speed") : 1.0f));
         }
         return data;
     }
@@ -64,6 +90,10 @@ public class AuraData extends SavedData {
             c.putString("name", e.name());
             c.putInt("color", e.color());
             c.putString("style", e.style().id());
+            c.putInt("secondaryColor", e.secondaryColor());
+            c.putFloat("scale", e.scale());
+            c.putFloat("intensity", e.intensity());
+            c.putFloat("speed", e.speed());
             list.add(c);
         });
         tag.put("auras", list);

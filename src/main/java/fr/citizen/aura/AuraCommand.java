@@ -52,6 +52,19 @@ public final class AuraCommand {
                                 .executes(AuraCommand::remove)))
                 .then(Commands.literal("vider").executes(AuraCommand::clear))
                 .then(Commands.literal("liste").executes(AuraCommand::list))
+                .then(Commands.literal("admin")
+                        .then(Commands.literal("couleur")
+                                .then(Commands.argument("joueur", EntityArgument.player())
+                                        .then(Commands.argument("couleur", StringArgumentType.word())
+                                                .executes(c -> give(c, AuraStyle.ORBITE)))))
+                        .then(Commands.literal("reset")
+                                .then(Commands.argument("joueur", EntityArgument.player())
+                                        .executes(AuraCommand::remove)))
+                        .then(Commands.literal("apparence")
+                                .then(Commands.argument("joueur", EntityArgument.player())
+                                        .then(Commands.argument("reglage", StringArgumentType.word())
+                                                .then(Commands.argument("valeur", StringArgumentType.word())
+                                                        .executes(AuraCommand::appearance))))))
                 .then(Commands.literal("couleurs").executes(c -> {
                     c.getSource().sendSuccess(() -> Component.literal("Couleurs : " + String.join(", ", AuraColors.NAMED.keySet())
                             + " — ou un code hexa, ex : ff8800").withStyle(ChatFormatting.GOLD), false);
@@ -75,6 +88,42 @@ public final class AuraCommand {
         c.getSource().sendSuccess(() -> Component.literal("Aura " + AuraColors.describe(color) + " (" + style.id()
                 + ") donnée à " + name + " uniquement.").withStyle(ChatFormatting.GOLD), false);
         return 1;
+    }
+
+    private static int appearance(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer target = EntityArgument.getPlayer(c, "joueur");
+        String setting = StringArgumentType.getString(c, "reglage").toLowerCase(java.util.Locale.ROOT);
+        String raw = StringArgumentType.getString(c, "valeur");
+        AuraData data = AuraData.get(c.getSource().getServer());
+        AuraData.Entry entry = data.get(target.getUUID());
+        if (entry == null) {
+            c.getSource().sendFailure(Component.literal("Ce joueur n'a pas d'aura manuelle."));
+            return 0;
+        }
+        try {
+            AuraData.Entry updated = switch (setting) {
+                case "secondaire" -> {
+                    Integer color = AuraColors.parse(raw);
+                    if (color == null) throw new IllegalArgumentException();
+                    yield entry.withSecondaryColor(color);
+                }
+                case "taille" -> entry.withScale(Float.parseFloat(raw));
+                case "intensite" -> entry.withIntensity(Float.parseFloat(raw));
+                case "vitesse" -> entry.withSpeed(Float.parseFloat(raw));
+                default -> null;
+            };
+            if (updated == null) {
+                c.getSource().sendFailure(Component.literal("Réglages : secondaire, taille, intensite, vitesse."));
+                return 0;
+            }
+            data.set(target.getUUID(), updated);
+            c.getSource().sendSuccess(() -> Component.literal("Réglage " + setting + " mis à jour pour "
+                    + target.getGameProfile().getName() + ".").withStyle(ChatFormatting.GREEN), false);
+            return 1;
+        } catch (IllegalArgumentException ex) {
+            c.getSource().sendFailure(Component.literal("Valeur invalide. Taille : 0.25 à 3 ; intensite : 0.1 à 1.5 ; vitesse : 0.25 à 3 ; secondaire : HEX."));
+            return 0;
+        }
     }
 
     private static int remove(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
