@@ -12,7 +12,8 @@ import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 
 @EventBusSubscriber(modid = "citizenaura", bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
 public final class AuraClientRenderer {
-    private static final int SEGMENTS = 64;
+    private static final int SEGMENTS = 72;
+    private static final int RUNES = 12;
 
     private AuraClientRenderer() {}
 
@@ -22,70 +23,125 @@ public final class AuraClientRenderer {
         AuraClientState.Aura aura = AuraClientState.get(player.getUUID());
         if (aura == null || player.isInvisible() || player.isSpectator()) return;
 
-        PoseStack poseStack = event.getPoseStack();
+        PoseStack.Pose pose = event.getPoseStack().last();
         VertexConsumer out = event.getMultiBufferSource().getBuffer(RenderType.lines());
-        PoseStack.Pose pose = poseStack.last();
         float partial = event.getPartialTick();
         float time = (player.tickCount + partial) * 0.045f;
         float height = player.getBbHeight();
+        double horizontalSpeed = player.getDeltaMovement().horizontalDistance();
+        float motion = (float) Math.min(1.0, horizontalSpeed * 5.0);
+        float pulse = 0.82f + 0.18f * (float) Math.sin(time * 2.4f);
+        float intensity = Math.min(1.0f, pulse + motion * 0.22f);
+        float radiusBoost = 1.0f + motion * 0.10f;
+
         int rgb = aura.color();
         float r = ((rgb >> 16) & 255) / 255.0f;
         float g = ((rgb >> 8) & 255) / 255.0f;
         float b = (rgb & 255) / 255.0f;
 
-        // Trois anneaux géométriques superposés : base runique, taille et couronne.
-        ring(out, pose, 0.72f, 0.08f, time, r, g, b, 0.88f, 1.0f);
-        ring(out, pose, 0.52f, height * 0.53f, -time * 1.35f, r, g, b, 0.72f, 0.72f);
-        ring(out, pose, 0.38f, height + 0.12f, time * 1.8f, r, g, b, 0.95f, 0.58f);
+        // Socle runique : double cercle, repères radiaux et glyphes angulaires.
+        ring(out, pose, 0.78f * radiusBoost, 0.055f, time * 0.32f, r, g, b, 0.82f * intensity);
+        ring(out, pose, 0.58f, 0.075f, -time * 0.62f, r, g, b, 0.42f * intensity);
+        runeMarks(out, pose, time, r, g, b, intensity);
 
-        // Deux rubans hélicoïdaux fins donnent du volume sans particules.
+        // Couronne au niveau du torse et halo supérieur.
+        ring(out, pose, 0.53f, height * 0.54f, -time * 1.15f, r, g, b, 0.68f * intensity);
+        ring(out, pose, 0.39f, height + 0.14f, time * 1.65f, r, g, b, 0.92f * intensity);
+
         boolean electric = aura.style().equalsIgnoreCase("eclair");
         boolean spiral = aura.style().equalsIgnoreCase("spirale") || electric;
         if (spiral) {
-            for (int strand = 0; strand < 2; strand++) {
-                float previousX = 0, previousY = 0, previousZ = 0;
-                for (int i = 0; i <= 48; i++) {
-                    float progress = i / 48.0f;
-                    float angle = time * (strand == 0 ? 1.7f : -1.35f)
-                            + progress * (float) (Math.PI * 4.0) + strand * (float) Math.PI;
-                    float radius = 0.48f + 0.12f * (float) Math.sin(progress * Math.PI);
-                    float x = (float) Math.cos(angle) * radius;
-                    float y = 0.12f + progress * (height + 0.25f);
-                    float z = (float) Math.sin(angle) * radius;
-                    if (i > 0) line(out, pose, previousX, previousY, previousZ, x, y, z,
-                            r, g, b, electric ? 0.95f : 0.68f);
-                    previousX = x; previousY = y; previousZ = z;
-                }
-            }
+            helix(out, pose, time, height, r, g, b, intensity, electric);
+        } else {
+            orbitSpokes(out, pose, time, height, r, g, b, intensity);
         }
 
-        // Lignes verticales fines pour le style orbite / halo : structure 3D lisible.
-        if (!spiral) {
-            for (int i = 0; i < 8; i++) {
-                float a = time + i * (float) (Math.PI / 4.0);
-                float x = (float) Math.cos(a) * 0.62f;
-                float z = (float) Math.sin(a) * 0.62f;
-                line(out, pose, x, 0.12f, z, x * 0.55f, height * 0.5f, z * 0.55f,
-                        r, g, b, 0.48f);
+        if (electric) {
+            lightning(out, pose, time, height, r, g, b, intensity, motion);
+        }
+    }
+
+    private static void runeMarks(VertexConsumer out, PoseStack.Pose pose, float time,
+                                  float r, float g, float b, float intensity) {
+        for (int i = 0; i < RUNES; i++) {
+            float angle = time * 0.32f + i * (float) (Math.PI * 2.0 / RUNES);
+            float c = (float) Math.cos(angle);
+            float s = (float) Math.sin(angle);
+            float outer = 0.77f;
+            float inner = 0.61f;
+            line(out, pose, c * inner, 0.06f, s * inner,
+                    c * outer, 0.06f, s * outer, r, g, b, 0.95f * intensity);
+            float side = (i % 2 == 0 ? 1.0f : -1.0f) * 0.055f;
+            float px = -s * side;
+            float pz = c * side;
+            line(out, pose, c * 0.69f + px, 0.065f, s * 0.69f + pz,
+                    c * 0.69f - px, 0.065f, s * 0.69f - pz,
+                    r, g, b, 0.72f * intensity);
+        }
+    }
+
+    private static void helix(VertexConsumer out, PoseStack.Pose pose, float time, float height,
+                              float r, float g, float b, float intensity, boolean electric) {
+        for (int strand = 0; strand < 2; strand++) {
+            float px = 0, py = 0, pz = 0;
+            for (int i = 0; i <= 56; i++) {
+                float progress = i / 56.0f;
+                float angle = time * (strand == 0 ? 1.7f : -1.35f)
+                        + progress * (float) (Math.PI * 4.0) + strand * (float) Math.PI;
+                float radius = 0.48f + 0.13f * (float) Math.sin(progress * Math.PI);
+                float x = (float) Math.cos(angle) * radius;
+                float y = 0.12f + progress * (height + 0.24f);
+                float z = (float) Math.sin(angle) * radius;
+                if (i > 0) line(out, pose, px, py, pz, x, y, z,
+                        r, g, b, (electric ? 0.98f : 0.66f) * intensity);
+                px = x; py = y; pz = z;
+            }
+        }
+    }
+
+    private static void orbitSpokes(VertexConsumer out, PoseStack.Pose pose, float time, float height,
+                                    float r, float g, float b, float intensity) {
+        for (int i = 0; i < 10; i++) {
+            float a = time + i * (float) (Math.PI / 5.0);
+            float x = (float) Math.cos(a) * 0.65f;
+            float z = (float) Math.sin(a) * 0.65f;
+            line(out, pose, x, 0.12f, z, x * 0.58f, height * 0.52f, z * 0.58f,
+                    r, g, b, 0.52f * intensity);
+        }
+    }
+
+    private static void lightning(VertexConsumer out, PoseStack.Pose pose, float time, float height,
+                                  float r, float g, float b, float intensity, float motion) {
+        int arcs = 5 + (motion > 0.18f ? 3 : 0);
+        for (int arc = 0; arc < arcs; arc++) {
+            float base = time * (1.1f + arc * 0.03f) + arc * (float) (Math.PI * 2.0 / arcs);
+            float px = (float) Math.cos(base) * 0.49f;
+            float py = 0.18f;
+            float pz = (float) Math.sin(base) * 0.49f;
+            int steps = 7;
+            for (int step = 1; step <= steps; step++) {
+                float progress = step / (float) steps;
+                float jitter = (float) Math.sin(time * 9.0f + arc * 17.0f + step * 31.0f) * 0.12f;
+                float angle = base + jitter;
+                float radius = 0.43f + 0.18f * (float) Math.sin(step * 12.73f + arc * 3.1f + time * 4.0f);
+                float nx = (float) Math.cos(angle) * radius;
+                float ny = 0.18f + progress * (height + 0.12f);
+                float nz = (float) Math.sin(angle) * radius;
+                line(out, pose, px, py, pz, nx, ny, nz,
+                        r, g, b, (step % 2 == 0 ? 0.98f : 0.68f) * intensity);
+                px = nx; py = ny; pz = nz;
             }
         }
     }
 
     private static void ring(VertexConsumer out, PoseStack.Pose pose, float radius, float y,
-                             float rotation, float r, float g, float b, float alpha, float scale) {
+                             float rotation, float r, float g, float b, float alpha) {
         for (int i = 0; i < SEGMENTS; i++) {
             float a1 = rotation + i * (float) (Math.PI * 2.0 / SEGMENTS);
             float a2 = rotation + (i + 1) * (float) (Math.PI * 2.0 / SEGMENTS);
-            float x1 = (float) Math.cos(a1) * radius;
-            float z1 = (float) Math.sin(a1) * radius;
-            float x2 = (float) Math.cos(a2) * radius;
-            float z2 = (float) Math.sin(a2) * radius;
-            line(out, pose, x1, y, z1, x2, y, z2, r, g, b, alpha);
-            if (i % 4 == 0) {
-                float inner = radius * 0.78f;
-                line(out, pose, x1 * inner / radius, y + 0.012f * scale, z1 * inner / radius,
-                        x1, y, z1, r, g, b, alpha * 0.72f);
-            }
+            line(out, pose, (float) Math.cos(a1) * radius, y, (float) Math.sin(a1) * radius,
+                    (float) Math.cos(a2) * radius, y, (float) Math.sin(a2) * radius,
+                    r, g, b, alpha);
         }
     }
 
