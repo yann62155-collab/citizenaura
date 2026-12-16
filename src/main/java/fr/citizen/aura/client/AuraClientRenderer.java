@@ -24,28 +24,35 @@ public final class AuraClientRenderer {
         AuraClientState.Aura aura = AuraClientState.get(player.getUUID());
         if (aura == null || player.isInvisible() || player.isSpectator()) return;
 
+        event.getPoseStack().pushPose();
+        event.getPoseStack().scale(aura.scale(), aura.scale(), aura.scale());
         PoseStack.Pose pose = event.getPoseStack().last();
         VertexConsumer out = event.getMultiBufferSource().getBuffer(RenderType.lines());
         float partial = event.getPartialTick();
-        float time = (player.tickCount + partial) * 0.045f;
+        float time = (player.tickCount + partial) * 0.045f * aura.speed();
         float height = player.getBbHeight();
         double horizontalSpeed = player.getDeltaMovement().horizontalDistance();
         float motion = (float) Math.min(1.0, horizontalSpeed * 5.0);
         float pulse = 0.82f + 0.18f * (float) Math.sin(time * 2.4f);
-        float intensity = Math.min(1.0f, pulse + motion * 0.22f);
+        float intensity = Math.min(1.0f, pulse + motion * 0.22f) * aura.intensity();
         float radiusBoost = 1.0f + motion * 0.10f;
 
         int rgb = aura.color();
         float r = ((rgb >> 16) & 255) / 255.0f;
         float g = ((rgb >> 8) & 255) / 255.0f;
         float b = (rgb & 255) / 255.0f;
+        int secondary = aura.secondaryColor();
+        float sr = ((secondary >> 16) & 255) / 255.0f;
+        float sg = ((secondary >> 8) & 255) / 255.0f;
+        float sb = (secondary & 255) / 255.0f;
 
         // Socle runique : double cercle, repères radiaux et glyphes angulaires.
         ring(out, pose, 0.84f * radiusBoost, 0.052f, time * 0.24f, r, g, b, 0.16f * intensity);
         ring(out, pose, 0.81f * radiusBoost, 0.054f, time * 0.24f, r, g, b, 0.30f * intensity);
         ring(out, pose, 0.78f * radiusBoost, 0.057f, time * 0.32f, r, g, b, 0.92f * intensity);
         ring(out, pose, 0.58f, 0.075f, -time * 0.62f, r, g, b, 0.42f * intensity);
-        runeMarks(out, pose, time, r, g, b, intensity);
+        runeMarks(out, pose, time, sr, sg, sb, intensity);
+        ring(out, pose, 0.69f, 0.062f, -time * 0.42f, sr, sg, sb, 0.82f * intensity);
 
         // Couronne au niveau du torse et halo supérieur.
         ring(out, pose, 0.53f, height * 0.54f, -time * 1.15f, r, g, b, 0.68f * intensity);
