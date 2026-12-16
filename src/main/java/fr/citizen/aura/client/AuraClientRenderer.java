@@ -25,6 +25,7 @@ public final class AuraClientRenderer {
         if (aura == null || player.isInvisible() || player.isSpectator()) return;
 
         event.getPoseStack().pushPose();
+        try {
         event.getPoseStack().scale(aura.scale(), aura.scale(), aura.scale());
         PoseStack.Pose pose = event.getPoseStack().last();
         VertexConsumer out = event.getMultiBufferSource().getBuffer(RenderType.lines());
@@ -74,6 +75,9 @@ public final class AuraClientRenderer {
         if (dragon) {
             dragonWings(out, pose, time, height, r, g, b, intensity);
             dragonCrest(out, pose, height, r, g, b, intensity);
+        }
+        } finally {
+            event.getPoseStack().popPose();
         }
     }
 
