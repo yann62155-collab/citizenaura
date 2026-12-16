@@ -31,7 +31,8 @@ public final class AuraTicker {
             if (!player.getGameProfile().getName().equalsIgnoreCase(entry.name())) continue;
 
             PacketDistributor.sendToAllPlayers(AuraSyncPayload.upsert(
-                    player.getUUID(), entry.name(), entry.color(), entry.style().id()));
+                    player.getUUID(), entry.name(), entry.color(), entry.style().id(),
+                    entry.secondaryColor(), entry.scale(), entry.intensity(), entry.speed()));
         }
     }
 }
