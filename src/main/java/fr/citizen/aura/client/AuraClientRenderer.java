@@ -40,7 +40,9 @@ public final class AuraClientRenderer {
         float b = (rgb & 255) / 255.0f;
 
         // Socle runique : double cercle, repères radiaux et glyphes angulaires.
-        ring(out, pose, 0.78f * radiusBoost, 0.055f, time * 0.32f, r, g, b, 0.82f * intensity);
+        ring(out, pose, 0.84f * radiusBoost, 0.052f, time * 0.24f, r, g, b, 0.16f * intensity);
+        ring(out, pose, 0.81f * radiusBoost, 0.054f, time * 0.24f, r, g, b, 0.30f * intensity);
+        ring(out, pose, 0.78f * radiusBoost, 0.057f, time * 0.32f, r, g, b, 0.92f * intensity);
         ring(out, pose, 0.58f, 0.075f, -time * 0.62f, r, g, b, 0.42f * intensity);
         runeMarks(out, pose, time, r, g, b, intensity);
 
@@ -49,7 +51,8 @@ public final class AuraClientRenderer {
         ring(out, pose, 0.39f, height + 0.14f, time * 1.65f, r, g, b, 0.92f * intensity);
 
         boolean electric = aura.style().equalsIgnoreCase("eclair");
-        boolean spiral = aura.style().equalsIgnoreCase("spirale") || electric;
+        boolean dragon = aura.style().equalsIgnoreCase("dragon");
+        boolean spiral = aura.style().equalsIgnoreCase("spirale") || electric || dragon;
         if (spiral) {
             helix(out, pose, time, height, r, g, b, intensity, electric);
         } else {
@@ -58,6 +61,11 @@ public final class AuraClientRenderer {
 
         if (electric) {
             lightning(out, pose, time, height, r, g, b, intensity, motion);
+            lightningBranches(out, pose, time, height, r, g, b, intensity);
+        }
+        if (dragon) {
+            dragonWings(out, pose, time, height, r, g, b, intensity);
+            dragonCrest(out, pose, height, r, g, b, intensity);
         }
     }
 
@@ -134,6 +142,55 @@ public final class AuraClientRenderer {
         }
     }
 
+    private static void lightningBranches(VertexConsumer out, PoseStack.Pose pose, float time, float height,
+                                          float r, float g, float b, float intensity) {
+        for (int i = 0; i < 8; i++) {
+            float angle = time * 1.4f + i * (float) (Math.PI * 2.0 / 8.0);
+            float x = (float) Math.cos(angle) * 0.43f, z = (float) Math.sin(angle) * 0.43f;
+            float y = height * (0.25f + (i % 3) * 0.16f);
+            float bx = x + (float) Math.cos(angle + 0.9f) * 0.24f;
+            float bz = z + (float) Math.sin(angle + 0.9f) * 0.24f;
+            float by = Math.min(height + 0.08f, y + 0.22f);
+            line(out, pose, x, y, z, bx, by, bz, r, g, b, 0.95f * intensity);
+            line(out, pose, bx, by, bz, bx + (float) Math.cos(angle - 1.1f) * 0.12f, by + 0.12f,
+                    bz + (float) Math.sin(angle - 1.1f) * 0.12f, r, g, b, 0.78f * intensity);
+        }
+    }
+
+    private static void dragonWings(VertexConsumer out, PoseStack.Pose pose, float time, float height,
+                                    float r, float g, float b, float intensity) {
+        float flap = (float) Math.sin(time * 2.0f) * 0.10f;
+        for (int side : new int[]{-1, 1}) {
+            float rootX = side * 0.18f, rootY = height * 0.68f;
+            float tipX = side * (1.05f + flap), tipY = height * 0.92f + flap, tipZ = -0.22f;
+            line(out, pose, rootX, rootY, 0.02f, side * 0.56f, rootY + 0.30f, -0.10f, r, g, b, 0.95f * intensity);
+            line(out, pose, side * 0.56f, rootY + 0.30f, -0.10f, tipX, tipY, tipZ, r, g, b, 0.88f * intensity);
+            line(out, pose, rootX, rootY, 0.02f, tipX, tipY, tipZ, r, g, b, 0.55f * intensity);
+            for (int rib = 1; rib <= 3; rib++) {
+                float t = rib / 4.0f;
+                line(out, pose, rootX, rootY, 0.02f, side * (0.34f + t * 0.62f), rootY + 0.22f * (1.0f - t),
+                        -0.12f - t * 0.12f, r, g, b, 0.72f * intensity);
+            }
+        }
+        float px = 0, py = 0.32f, pz = 0.22f;
+        for (int i = 1; i <= 28; i++) {
+            float t = i / 28.0f, a = time * 1.8f + t * (float) Math.PI * 2.2f;
+            float x = (float) Math.cos(a) * (0.16f + t * 0.25f);
+            float y = 0.32f - t * 0.27f;
+            float z = 0.22f + (float) Math.sin(a) * (0.16f + t * 0.20f);
+            line(out, pose, px, py, pz, x, y, z, r, g, b, 0.75f * intensity);
+            px = x; py = y; pz = z;
+        }
+    }
+
+    private static void dragonCrest(VertexConsumer out, PoseStack.Pose pose, float height,
+                                    float r, float g, float b, float intensity) {
+        float y = height + 0.12f;
+        line(out, pose, -0.12f, y, 0.0f, -0.25f, y + 0.22f, -0.02f, r, g, b, 0.95f * intensity);
+        line(out, pose, 0.12f, y, 0.0f, 0.25f, y + 0.22f, -0.02f, r, g, b, 0.95f * intensity);
+        line(out, pose, -0.25f, y + 0.22f, -0.02f, 0.0f, y + 0.10f, 0.02f, r, g, b, 0.72f * intensity);
+        line(out, pose, 0.25f, y + 0.22f, -0.02f, 0.0f, y + 0.10f, 0.02f, r, g, b, 0.72f * intensity);
+    }
     private static void ring(VertexConsumer out, PoseStack.Pose pose, float radius, float y,
                              float rotation, float r, float g, float b, float alpha) {
         for (int i = 0; i < SEGMENTS; i++) {
