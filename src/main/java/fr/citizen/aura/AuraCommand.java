@@ -52,6 +52,14 @@ public final class AuraCommand {
                                 .executes(AuraCommand::remove)))
                 .then(Commands.literal("vider").executes(AuraCommand::clear))
                 .then(Commands.literal("liste").executes(AuraCommand::list))
+                .then(Commands.literal("admin")
+                        .then(Commands.literal("couleur")
+                                .then(Commands.argument("joueur", EntityArgument.player())
+                                        .then(Commands.argument("couleur", StringArgumentType.word())
+                                                .executes(c -> give(c, AuraStyle.ORBITE)))))
+                        .then(Commands.literal("reset")
+                                .then(Commands.argument("joueur", EntityArgument.player())
+                                        .executes(AuraCommand::remove))))
                 .then(Commands.literal("couleurs").executes(c -> {
                     c.getSource().sendSuccess(() -> Component.literal("Couleurs : " + String.join(", ", AuraColors.NAMED.keySet())
                             + " — ou un code hexa, ex : ff8800").withStyle(ChatFormatting.GOLD), false);
