@@ -64,7 +64,7 @@ public final class AuraCommand {
                                 .then(Commands.argument("joueur", EntityArgument.player())
                                         .then(Commands.argument("reglage", StringArgumentType.word())
                                                 .then(Commands.argument("valeur", StringArgumentType.word())
-                                                        .executes(AuraCommand::appearance)))))
+                                                        .executes(AuraCommand::appearance))))))
                 .then(Commands.literal("couleurs").executes(c -> {
                     c.getSource().sendSuccess(() -> Component.literal("Couleurs : " + String.join(", ", AuraColors.NAMED.keySet())
                             + " — ou un code hexa, ex : ff8800").withStyle(ChatFormatting.GOLD), false);
