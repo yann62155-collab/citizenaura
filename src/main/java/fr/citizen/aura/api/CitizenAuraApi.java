@@ -31,6 +31,15 @@ public final class CitizenAuraApi {
         return true;
     }
 
+    /** Aura a deux couleurs qui alternent (ex. bleu ciel + bleu fonce). */
+    public static boolean setAutomatic(UUID player, String playerName, String source, int rgb, int rgb2, String style) {
+        AuraStyle st = AuraStyle.parse(style);
+        if (st == null) return false;
+        AUTO.computeIfAbsent(player, k -> new LinkedHashMap<>()).put(source,
+                new AuraData.Entry(playerName, rgb & 0xFFFFFF, rgb2 & 0xFFFFFF, st));
+        return true;
+    }
+
     public static void clearAutomatic(UUID player, String source) {
         Map<String, AuraData.Entry> m = AUTO.get(player);
         if (m == null) return;
@@ -52,7 +61,7 @@ public final class CitizenAuraApi {
 
     public static List<String> describeAutomatic() {
         List<String> out = new ArrayList<>();
-        AUTO.forEach((id, m) -> m.forEach((src, e) -> out.add(e.name() + " : " + AuraColors.describe(e.color())
+        AUTO.forEach((id, m) -> m.forEach((src, e) -> out.add(e.name() + " : " + AuraColors.describe(e)
                 + " (" + e.style().id() + ", automatique : " + src + ")")));
         return out;
     }

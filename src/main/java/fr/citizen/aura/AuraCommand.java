@@ -54,7 +54,7 @@ public final class AuraCommand {
                 .then(Commands.literal("liste").executes(AuraCommand::list))
                 .then(Commands.literal("couleurs").executes(c -> {
                     c.getSource().sendSuccess(() -> Component.literal("Couleurs : " + String.join(", ", AuraColors.NAMED.keySet())
-                            + " — ou un code hexa, ex : ff8800").withStyle(ChatFormatting.GOLD), false);
+                            + " — ou un code hexa, ex : ff8800 — ou deux couleurs, ex : 5AB4FF+1E3A8A").withStyle(ChatFormatting.GOLD), false);
                     return 1;
                 })));
     }
@@ -62,17 +62,19 @@ public final class AuraCommand {
     private static int give(CommandContext<CommandSourceStack> c, AuraStyle style) throws CommandSyntaxException {
         ServerPlayer target = EntityArgument.getPlayer(c, "joueur");
         String raw = StringArgumentType.getString(c, "couleur");
-        Integer color = AuraColors.parse(raw);
-        if (color == null) {
+        int[] cols = AuraColors.parseDual(raw);
+        if (cols == null) {
             c.getSource().sendFailure(Component.literal("Couleur inconnue : " + raw + ". Tape /aura couleurs."));
             return 0;
         }
         AuraData data = AuraData.get(c.getSource().getServer());
         String name = target.getGameProfile().getName();
-        data.set(target.getUUID(), new AuraData.Entry(name, color, style));
-        target.sendSystemMessage(Component.literal("✦ Une aura " + AuraColors.describe(color) + " vous entoure.")
+        AuraData.Entry entry = new AuraData.Entry(name, cols[0], cols[1], style);
+        data.set(target.getUUID(), entry);
+        String label = AuraColors.describe(entry);
+        target.sendSystemMessage(Component.literal("✦ Une aura " + label + " vous entoure.")
                 .withStyle(ChatFormatting.GOLD));
-        c.getSource().sendSuccess(() -> Component.literal("Aura " + AuraColors.describe(color) + " (" + style.id()
+        c.getSource().sendSuccess(() -> Component.literal("Aura " + label + " (" + style.id()
                 + ") donnée à " + name + " uniquement.").withStyle(ChatFormatting.GOLD), false);
         return 1;
     }
@@ -103,7 +105,7 @@ public final class AuraCommand {
         }
         StringBuilder sb = new StringBuilder("Auras :");
         data.all().values().forEach(e -> sb.append("\n - ").append(e.name()).append(" : ")
-                .append(AuraColors.describe(e.color())).append(" (").append(e.style().id()).append(")"));
+                .append(AuraColors.describe(e)).append(" (").append(e.style().id()).append(")"));
         fr.citizen.aura.api.CitizenAuraApi.describeAutomatic().forEach(line -> sb.append("\n - ").append(line));
         c.getSource().sendSuccess(() -> Component.literal(sb.toString()).withStyle(ChatFormatting.GOLD), false);
         return data.all().size();

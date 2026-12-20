@@ -36,6 +36,22 @@ public final class AuraColors {
         return null;
     }
 
+    /** « bleu », « 5AB4FF » ou deux couleurs « 5AB4FF+1E3A8A ». Renvoie null si invalide. */
+    public static int[] parseDual(String input) {
+        String[] parts = input.split("\\+", -1);
+        if (parts.length > 2) return null;
+        Integer a = parse(parts[0]);
+        if (a == null) return null;
+        if (parts.length == 1) return new int[]{a, AuraData.Entry.NONE};
+        Integer b = parse(parts[1]);
+        if (b == null || a == RAINBOW || b == RAINBOW) return null;
+        return new int[]{a, b};
+    }
+
+    public static String describe(AuraData.Entry e) {
+        return e.dual() ? describe(e.color()) + " + " + describe(e.color2()) : describe(e.color());
+    }
+
     public static String describe(int color) {
         for (Map.Entry<String, Integer> e : NAMED.entrySet())
             if (e.getValue() == color) return e.getKey();

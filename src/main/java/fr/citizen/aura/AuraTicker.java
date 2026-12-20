@@ -109,6 +109,7 @@ public final class AuraTicker {
     }
 
     private static int color(AuraData.Entry e, int tick, int offset) {
+        if (e.dual()) return ((offset + tick / 4) & 1) == 0 ? e.color() : e.color2();
         if (e.color() != AuraColors.RAINBOW) return e.color();
         float hue = ((tick * 0.01f) + offset * 0.08f) % 1.0f;
         return Mth.hsvToRgb(hue, 1.0f, 1.0f);

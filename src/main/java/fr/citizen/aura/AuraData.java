@@ -13,7 +13,12 @@ import java.util.UUID;
 
 /** Sauvegarde des auras dans le monde (data/citizenaura.dat) : survit aux redémarrages. */
 public class AuraData extends SavedData {
-    public record Entry(String name, int color, AuraStyle style) {}
+    public record Entry(String name, int color, int color2, AuraStyle style) {
+        /** Pas de seconde couleur. */
+        public static final int NONE = -2;
+        public Entry(String name, int color, AuraStyle style) { this(name, color, NONE, style); }
+        public boolean dual() { return color2 != NONE; }
+    }
 
     private static final SavedData.Factory<AuraData> FACTORY =
             new SavedData.Factory<>(AuraData::new, AuraData::load, null);
@@ -50,7 +55,8 @@ public class AuraData extends SavedData {
             CompoundTag c = list.getCompound(i);
             AuraStyle style = AuraStyle.parse(c.getString("style"));
             data.auras.put(c.getUUID("uuid"),
-                    new Entry(c.getString("name"), c.getInt("color"), style == null ? AuraStyle.ORBITE : style));
+                    new Entry(c.getString("name"), c.getInt("color"), c.contains("color2") ? c.getInt("color2") : Entry.NONE,
+                            style == null ? AuraStyle.ORBITE : style));
         }
         return data;
     }
@@ -63,6 +69,7 @@ public class AuraData extends SavedData {
             c.putUUID("uuid", id);
             c.putString("name", e.name());
             c.putInt("color", e.color());
+            if (e.dual()) c.putInt("color2", e.color2());
             c.putString("style", e.style().id());
             list.add(c);
         });

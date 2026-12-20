@@ -5,6 +5,7 @@ Particules vanilla envoyées par le serveur → visibles par les joueurs PC **et
 
 ## Commandes (admin, permission niveau 2 / OP)
 - `/aura donner <joueur> <couleur> [style]` — un seul joueur à la fois, ex : `/aura donner Ishawakiii or orbite`
+- Deux couleurs qui alternent : `/aura donner <joueur> 5AB4FF+1E3A8A eclair` (bleu ciel + bleu foncé)
 - `/aura retirer <joueur>`
 - `/aura vider` — retire toutes les auras
 - `/aura liste`
