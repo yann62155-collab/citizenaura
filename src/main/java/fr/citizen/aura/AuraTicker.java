@@ -4,6 +4,7 @@ import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.joml.Vector3f;
 
@@ -23,7 +24,7 @@ public final class AuraTicker {
     public static void onServerTick(ServerTickEvent.Post event) {
         MinecraftServer server = event.getServer();
         int tick = server.getTickCount();
-        if (tick % INTERVAL != 0) return;
+        boolean slowTick = tick % INTERVAL == 0;
         AuraData data = AuraData.get(server);
         if (data.all().isEmpty() && !fr.citizen.aura.api.CitizenAuraApi.hasAny()) return;
 
@@ -32,6 +33,7 @@ public final class AuraTicker {
             AuraData.Entry e = data.get(p.getUUID());
             if (e == null) e = fr.citizen.aura.api.CitizenAuraApi.automatic(p.getUUID());
             if (e == null || p.isSpectator() || p.isInvisible()) continue;
+            if (!slowTick && !e.style().everyTick()) continue;
             // Sécurité : l'aura n'appartient qu'au joueur choisi (UUID + pseudo),
             // même si un proxy/mod donne le même UUID à plusieurs joueurs.
             if (!p.getGameProfile().getName().equalsIgnoreCase(e.name())) continue;
@@ -95,6 +97,23 @@ public final class AuraTicker {
                 double sa = t * 1.8;
                 send(level, color(e, tick, 7), 0.5f, x + Math.cos(sa) * 0.5, y + h + 0.15, z + Math.sin(sa) * 0.5);
             }
+            case FOUDRE -> {
+                if (tick % 3 == 0) {
+                    bolt(level, e, tick, rnd, x, y, z, h, 0.55 + rnd.nextDouble() * 0.3, 0.28f);
+                    if (rnd.nextBoolean()) bolt(level, e, tick, rnd, x, y, z, h, 0.4, 0.25f);
+                }
+                if (rnd.nextFloat() < 0.6f) {
+                    double a = rnd.nextDouble() * Math.PI * 2;
+                    sendRaw(level, whiten(color(e, tick, 1), 0.5f), 0.2f,
+                            x + Math.cos(a) * 0.32, y + rnd.nextDouble() * h, z + Math.sin(a) * 0.32);
+                }
+            }
+            case FOUDRE_CALME -> {
+                if (tick % 8 == 0) bolt(level, e, tick, rnd, x, y, z, h, 0.45 + rnd.nextDouble() * 0.2, 0.25f);
+                double a = t * 0.8;
+                sendRaw(level, color(e, tick, 2), 0.25f,
+                        x + Math.cos(a) * 0.55, y + h * 0.5 + Math.sin(t * 0.4) * 0.5, z + Math.sin(a) * 0.55);
+            }
             case HALO -> {
                 for (int i = 0; i < 6; i++) {
                     double a = t * 0.5 + i * (Math.PI / 3);
@@ -108,6 +127,50 @@ public final class AuraTicker {
         }
     }
 
+    private static final double BOLT_STEP = 0.035;
+
+    /** Petit éclair en zigzag (3 à 5 segments, parfois une ramification) qui part du corps. */
+    private static void bolt(List<ServerPlayer> v, AuraData.Entry e, int tick, RandomSource rnd,
+                             double x, double y, double z, float h, double len, float size) {
+        double a0 = rnd.nextDouble() * Math.PI * 2;
+        double px = x + Math.cos(a0) * 0.3, py = y + 0.2 + rnd.nextDouble() * (h - 0.1), pz = z + Math.sin(a0) * 0.3;
+        double[] dir = norm(Math.cos(a0), (rnd.nextDouble() - 0.5) * 1.6, Math.sin(a0));
+        int segs = 3 + rnd.nextInt(3);
+        double segLen = len / segs;
+        int c = color(e, tick, rnd.nextInt(8));
+        for (int i = 0; i < segs; i++) {
+            double[] d = norm(dir[0] + (rnd.nextDouble() - 0.5) * 1.4, dir[1] + (rnd.nextDouble() - 0.5) * 1.4,
+                    dir[2] + (rnd.nextDouble() - 0.5) * 1.4);
+            double qx = px + d[0] * segLen, qy = py + d[1] * segLen, qz = pz + d[2] * segLen;
+            int steps = Math.max(2, (int) Math.round(segLen / BOLT_STEP));
+            for (int j = 0; j < steps; j++) {
+                double f = (double) j / steps;
+                int col = rnd.nextFloat() < 0.35f ? whiten(c, 0.7f) : c;
+                sendRaw(v, col, size, px + (qx - px) * f, py + (qy - py) * f, pz + (qz - pz) * f);
+            }
+            if (i == 1 && rnd.nextBoolean()) {
+                double[] b = norm(d[0] + (rnd.nextDouble() - 0.5) * 2, d[1] + (rnd.nextDouble() - 0.5) * 2,
+                        d[2] + (rnd.nextDouble() - 0.5) * 2);
+                int m = (int) Math.round(segLen * 0.7 / BOLT_STEP);
+                for (int j = 0; j < m; j++)
+                    sendRaw(v, c, size * 0.8f, qx + b[0] * j * BOLT_STEP, qy + b[1] * j * BOLT_STEP, qz + b[2] * j * BOLT_STEP);
+            }
+            px = qx; py = qy; pz = qz;
+        }
+    }
+
+    private static double[] norm(double x, double y, double z) {
+        double n = Math.sqrt(x * x + y * y + z * z);
+        if (n < 1.0e-6) return new double[]{0, 1, 0};
+        return new double[]{x / n, y / n, z / n};
+    }
+
+    private static int whiten(int rgb, float k) {
+        int r = (rgb >> 16) & 0xFF, g = (rgb >> 8) & 0xFF, b = rgb & 0xFF;
+        r = Math.round(r + (255 - r) * k); g = Math.round(g + (255 - g) * k); b = Math.round(b + (255 - b) * k);
+        return (r << 16) | (g << 8) | b;
+    }
+
     private static int color(AuraData.Entry e, int tick, int offset) {
         if (e.dual()) return ((offset + tick / 4) & 1) == 0 ? e.color() : e.color2();
         if (e.color() != AuraColors.RAINBOW) return e.color();
@@ -116,8 +179,13 @@ public final class AuraTicker {
     }
 
     private static void send(List<ServerPlayer> viewers, int rgb, float size, double x, double y, double z) {
+        sendRaw(viewers, rgb, size * 1.5f, x, y, z);
+    }
+
+    /** Taille exacte de la particule (0.01 à 4). */
+    private static void sendRaw(List<ServerPlayer> viewers, int rgb, float size, double x, double y, double z) {
         Vector3f c = new Vector3f(((rgb >> 16) & 0xFF) / 255f, ((rgb >> 8) & 0xFF) / 255f, (rgb & 0xFF) / 255f);
-        DustParticleOptions opt = new DustParticleOptions(c, Math.min(4.0f, size * 1.5f));
+        DustParticleOptions opt = new DustParticleOptions(c, Mth.clamp(size, 0.01f, 4.0f));
         // force = true : visible même si le joueur a mis les particules sur "Réduites"/"Minimales"
         for (ServerPlayer v : viewers)
             v.serverLevel().sendParticles(v, opt, true, x, y, z, 1, 0, 0, 0, 0);

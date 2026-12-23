@@ -12,7 +12,7 @@ Particules vanilla envoyées par le serveur → visibles par les joueurs PC **et
 - `/aura couleurs`
 
 Couleurs : rouge, bleu, vert, jaune, or, orange, violet, rose, cyan, blanc, noir, argent, arcenciel — ou hexa `ff8800`.
-Styles : `orbite` (lueur + petites particules qui tournent, par défaut), `spirale`, `halo`.
+Styles : `orbite` (lueur + petites particules qui tournent, par défaut), `spirale`, `halo`, `eclair`, `foudre` (petits éclairs très fins qui crépitent), `foudre_calme` (un éclair fin de temps en temps).
 
 Les auras sont sauvegardées dans le monde (`data/citizenaura.dat`) et cachées si le joueur est invisible ou en spectateur.
 

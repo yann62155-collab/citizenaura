@@ -42,7 +42,7 @@ public final class AuraCommand {
                                                     AuraStyle st = AuraStyle.parse(s);
                                                     if (st == null) {
                                                         c.getSource().sendFailure(Component.literal(
-                                                                "Style inconnu : " + s + " (orbite, spirale, halo, eclair)"));
+                                                                "Style inconnu : " + s + " (" + String.join(", ", Arrays.stream(AuraStyle.values()).map(AuraStyle::id).toList()) + ")"));
                                                         return 0;
                                                     }
                                                     return give(c, st);

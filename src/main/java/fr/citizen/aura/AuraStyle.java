@@ -10,7 +10,14 @@ public enum AuraStyle {
     /** Anneau au-dessus de la tête + petites particules qui tournent. */
     HALO,
     /** Éclairs en zigzag qui crépitent autour du corps + lueur. */
-    ECLAIR;
+    ECLAIR,
+    /** Petits éclairs très fins qui crépitent en continu autour du corps. */
+    FOUDRE,
+    /** Un petit éclair fin de temps en temps + une étincelle qui tourne. */
+    FOUDRE_CALME;
+
+    /** Styles dessinés à chaque tick (les autres toutes les 2 ticks). */
+    public boolean everyTick() { return this == FOUDRE || this == FOUDRE_CALME; }
 
     public String id() { return name().toLowerCase(Locale.ROOT); }
 
