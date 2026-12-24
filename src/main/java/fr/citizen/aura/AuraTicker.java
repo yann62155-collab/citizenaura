@@ -9,23 +9,41 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.joml.Vector3f;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
- * Dessine les auras. Uniquement des particules "dust" vanilla envoyées par le serveur :
- * les joueurs PC les voient sans mod, et Geyser les traduit en particules colorées Bedrock.
+ * Dessine les auras : effets ParticleStorm pour les joueurs qui ont le mod,
+ * particules "dust" vanilla pour les autres (Geyser les traduit en particules colorées Bedrock).
  */
 public final class AuraTicker {
     private static final int INTERVAL = 2; // toutes les 2 ticks (10 fois/s)
     private static final double VIEW_DIST = 48.0;
 
+    /** Durée d'un effet ParticleStorm côté joueur (voir emitter_lifetime_expression) : renvoyé toutes les 2 s. */
+    private static final int STORM_RESEND = 40;
+    private record Sent(int tick, String sig) {}
+    private static final Map<String, Sent> SENT = new HashMap<>();
+
     private AuraTicker() {}
+
+    private static void storm(ServerPlayer viewer, ServerPlayer target, AuraData.Entry e, int tick) {
+        String vars = StormBridge.vars(e);
+        String sig = e.style().id() + "|" + vars;
+        String key = target.getUUID() + ">" + viewer.getUUID();
+        Sent last = SENT.get(key);
+        if (last != null && last.sig().equals(sig) && tick - last.tick() < STORM_RESEND) return;
+        for (String em : e.style().emitters()) StormBridge.send(viewer, target, em, vars);
+        SENT.put(key, new Sent(tick, sig));
+    }
 
     public static void onServerTick(ServerTickEvent.Post event) {
         MinecraftServer server = event.getServer();
         int tick = server.getTickCount();
         boolean slowTick = tick % INTERVAL == 0;
         AuraData data = AuraData.get(server);
+        if (tick % 200 == 0) SENT.values().removeIf(st -> tick - st.tick() > 100);
         if (data.all().isEmpty() && !fr.citizen.aura.api.CitizenAuraApi.hasAny()) return;
 
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
@@ -33,14 +51,16 @@ public final class AuraTicker {
             AuraData.Entry e = data.get(p.getUUID());
             if (e == null) e = fr.citizen.aura.api.CitizenAuraApi.automatic(p.getUUID());
             if (e == null || p.isSpectator() || p.isInvisible()) continue;
-            if (!slowTick && !e.style().everyTick()) continue;
             // Sécurité : l'aura n'appartient qu'au joueur choisi (UUID + pseudo),
             // même si un proxy/mod donne le même UUID à plusieurs joueurs.
             if (!p.getGameProfile().getName().equalsIgnoreCase(e.name())) continue;
             List<ServerPlayer> viewers = new ArrayList<>();
-            for (ServerPlayer v : p.serverLevel().players())
-                if (v.distanceToSqr(p) < VIEW_DIST * VIEW_DIST) viewers.add(v);
-            draw(viewers, p, e, tick);
+            for (ServerPlayer v : p.serverLevel().players()) {
+                if (v.distanceToSqr(p) >= VIEW_DIST * VIEW_DIST) continue;
+                if (StormBridge.canSee(v)) storm(v, p, e, tick);
+                else viewers.add(v);
+            }
+            if (!viewers.isEmpty() && (slowTick || e.style().everyTick())) draw(viewers, p, e, tick);
         }
     }
 

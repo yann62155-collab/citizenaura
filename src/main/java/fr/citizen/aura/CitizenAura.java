@@ -6,8 +6,8 @@ import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * Citizen Aura : un admin donne une aura de couleur à un joueur.
- * Tout se passe côté serveur (particules vanilla) : aucun mod à installer
- * chez les joueurs, compatible PC et console (Geyser / Bedrock).
+ * Joueurs PC avec ParticleStorm + Ars Nouveau (et ce mod) : effets lumineux au format Bedrock.
+ * Les autres (console via Geyser, PC sans ces mods) voient les particules vanilla.
  */
 @Mod(CitizenAura.MOD_ID)
 public class CitizenAura {

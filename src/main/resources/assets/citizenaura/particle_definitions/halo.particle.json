@@ -1,0 +1,64 @@
+{
+  "format_version": "1.10.0",
+  "particle_effect": {
+    "description": {
+      "identifier": "citizenaura:halo",
+      "basic_render_parameters": {
+        "material": "particles_add",
+        "texture": "ars_nouveau:sparkle_0"
+      }
+    },
+    "components": {
+      "minecraft:emitter_local_space": {
+        "position": true,
+        "rotation": false
+      },
+      "minecraft:emitter_rate_steady": {
+        "spawn_rate": 60,
+        "max_particles": 60
+      },
+      "minecraft:emitter_lifetime_expression": {
+        "activation_expression": "variable.emitter_age < 2.05",
+        "expiration_expression": "variable.emitter_age > 2.6"
+      },
+      "minecraft:emitter_shape_point": {
+        "offset": [
+          "math.cos(variable.particle_random_1*360+variable.emitter_age*30)*0.33",
+          "2.12",
+          "math.sin(variable.particle_random_1*360+variable.emitter_age*30)*0.33"
+        ]
+      },
+      "minecraft:particle_lifetime_expression": {
+        "max_lifetime": 0.4
+      },
+      "minecraft:particle_initial_speed": 0,
+      "minecraft:particle_appearance_billboard": {
+        "size": [
+          0.06,
+          0.06
+        ],
+        "facing_camera_mode": "rotate_xyz",
+        "uv": {
+          "texture_width": 32,
+          "texture_height": 32,
+          "uv": [
+            0,
+            0
+          ],
+          "uv_size": [
+            32,
+            32
+          ]
+        }
+      },
+      "minecraft:particle_appearance_tinting": {
+        "color": [
+          "math.lerp(math.lerp(variable.cr, variable.cr2, math.floor(variable.particle_random_3*2)), (0.5+0.5*math.sin(variable.emitter_age*120+variable.particle_random_3*120+0)), variable.rb)",
+          "math.lerp(math.lerp(variable.cg, variable.cg2, math.floor(variable.particle_random_3*2)), (0.5+0.5*math.sin(variable.emitter_age*120+variable.particle_random_3*120+120)), variable.rb)",
+          "math.lerp(math.lerp(variable.cb, variable.cb2, math.floor(variable.particle_random_3*2)), (0.5+0.5*math.sin(variable.emitter_age*120+variable.particle_random_3*120+240)), variable.rb)",
+          "math.clamp(1-variable.particle_age/variable.particle_lifetime, 0, 1)"
+        ]
+      }
+    }
+  }
+}

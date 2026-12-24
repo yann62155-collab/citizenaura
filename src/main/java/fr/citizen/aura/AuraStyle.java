@@ -19,6 +19,18 @@ public enum AuraStyle {
     /** Styles dessinés à chaque tick (les autres toutes les 2 ticks). */
     public boolean everyTick() { return this == FOUDRE || this == FOUDRE_CALME; }
 
+    /** Effets ParticleStorm (assets/citizenaura/particle_definitions) qui composent ce style. */
+    public String[] emitters() {
+        return switch (this) {
+            case ORBITE -> new String[]{"aura_glow", "orbite"};
+            case SPIRALE -> new String[]{"spirale"};
+            case HALO -> new String[]{"halo", "halo_orbit"};
+            case ECLAIR -> new String[]{"aura_glow", "eclair"};
+            case FOUDRE -> new String[]{"foudre", "foudre_crackle"};
+            case FOUDRE_CALME -> new String[]{"foudre_calme", "calme_spark"};
+        };
+    }
+
     public String id() { return name().toLowerCase(Locale.ROOT); }
 
     public static AuraStyle parse(String s) {

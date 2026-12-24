@@ -7,18 +7,25 @@ modId="citizenaura"
 version="${mod_version}"
 displayName="Citizen Aura"
 authors="Ishawakiii"
-description='''Auras de couleur autour des joueurs, choisies par un admin. Mod serveur uniquement : visible par les joueurs PC et console (Geyser).'''
+description='''Auras de couleur autour des joueurs, choisies par un admin. Effets ParticleStorm + Ars Nouveau pour les joueurs PC qui ont le mod, particules vanilla pour les autres (console via Geyser).'''
 
 [[dependencies.citizenaura]]
 modId="neoforge"
 type="required"
 versionRange="[21.1.215,)"
 ordering="NONE"
-side="SERVER"
+side="BOTH"
 
 [[dependencies.citizenaura]]
 modId="minecraft"
 type="required"
 versionRange="[1.21.1]"
 ordering="NONE"
-side="SERVER"
+side="BOTH"
+
+[[dependencies.citizenaura]]
+modId="particlestorm"
+type="optional"
+versionRange="[1.6,)"
+ordering="NONE"
+side="BOTH"
